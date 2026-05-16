@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>BIOTECHOPOLY</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    body{
+      overflow-x:hidden;
+      font-family: Arial, sans-serif;
+    }
+
+    .token-bounce{
+      animation:bounce 1s infinite;
+    }
+
+    .token-spin{
+      animation:spin 3s linear infinite;
+    }
+
+    .token-pulse{
+      animation:pulse 1s infinite;
+    }
+
+    @keyframes bounce{
+      0%,100%{transform:translateY(0)}
+      50%{transform:translateY(-6px)}
+    }
+
+    @keyframes pulse{
+      0%,100%{transform:scale(1)}
+      50%{transform:scale(1.15)}
+    }
+
+    @keyframes spin{
+      from{transform:rotate(0)}
+      to{transform:rotate(360deg)}
+    }
+
+    .popup{
+      animation:popup .25s ease;
+    }
+
+    @keyframes popup{
+      from{
+        opacity:0;
+        transform:scale(.7);
+      }
+      to{
+        opacity:1;
+        transform:scale(1);
+      }
+    }
+  </style>
+</head>
+
+<body class="bg-gradient-to-br from-green-100 to-lime-100 min-h-screen p-4">
+
+<div class="max-w-7xl mx-auto">
+
+  <!-- PLAYER PANEL -->
+  <div id="players" class="grid md:grid-cols-4 gap-4 mb-6"></div>
+
+  <!-- BOARD -->
+  <div class="relative w-full max-w-[950px] mx-auto aspect-square bg-white rounded-[40px] border-[10px] border-black shadow-2xl overflow-hidden">
+
+    <!-- CENTER -->
+    <div class="absolute inset-[23%] rounded-full bg-gradient-to-br from-lime-200 to-green-300 border-[10px] border-green-700 flex flex-col items-center justify-center p-6 text-center z-10">
+
+      <h1 class="text-5xl font-black">
+        BIOTECHOPOLY
+      </h1>
+
+      <div class="text-7xl my-3 token-bounce">
+        🧬
+      </div>
+
+      <div class="bg-white rounded-3xl border-4 border-black p-4 w-full max-w-[330px] shadow-xl">
+
+        <p id="turnInfo" class="font-black text-lg">
+          🎯 Giliran: P1
+        </p>
+
+        <div id="dice" class="text-6xl font-black my-2 token-bounce">
+          🎲 1
+        </div>
+
+        <button
+          onclick="rollDice()"
+          class="w-full bg-purple-600 hover:bg-purple-700 text-white py-3 rounded-2xl font-black text-lg transition hover:scale-105"
+        >
+          Lempar Dadu
+        </button>
+
+        <div class="mt-4 bg-yellow-100 rounded-2xl p-3 border-2 border-yellow-400">
+          <p class="font-black">📢 LOG AKTIVITAS</p>
+          <p id="log" class="text-sm font-bold mt-1">
+            Permainan dimulai!
+          </p>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- SPACES -->
+    <div id="board"></div>
+
+  </div>
+</div>
+
+<!-- QUIZ POPUP -->
+<div
+  id="quizPopup"
+  class="hidden fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4"
+>
+
+  <div class="popup bg-gradient-to-br from-yellow-100 to-orange-100 rounded-[40px] border-[8px] border-yellow-500 p-6 w-full max-w-[520px] shadow-2xl">
+
+    <div class="text-center">
+
+      <div class="text-7xl mb-3 token-bounce">
+        🔬
+      </div>
+
+      <h2 class="text-3xl font-black mb-2">
+        QUIZ BIOTEKNOLOGI
+      </h2>
+
+      <div class="bg-red-100 border-2 border-red-400 rounded-2xl p-3 mb-4">
+        <p class="font-bold">
+          Jawab untuk membeli:
+        </p>
+
+        <p id="quizProperty" class="text-2xl font-black"></p>
+      </div>
+
+      <p id="quizQuestion" class="text-lg font-black mb-5"></p>
+
+      <div id="quizOptions" class="grid gap-3"></div>
+
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+
+const spaces = [
+  {name:"START",icon:"🚀",price:0,color:"bg-white"},
+  {name:"Tempe",icon:"🍘",price:60,color:"bg-yellow-300"},
+  {name:"Tapai",icon:"🍚",price:60,color:"bg-orange-300"},
+  {name:"Kecap",icon:"🫙",price:80,color:"bg-blue-300"},
+  {name:"Tauco",icon:"🥣",price:80,color:"bg-blue-400"},
+  {name:"Yogurt",icon:"🥛",price:120,color:"bg-pink-300"},
+  {name:"Keju",icon:"🧀",price:120,color:"bg-pink-400"},
+  {name:"Mentega",icon:"🧈",price:140,color:"bg-orange-400"},
+  {name:"Nata De Coco",icon:"🥥",price:140,color:"bg-orange-500"},
+  {name:"Vaksin",icon:"💉",price:200,color:"bg-red-400"},
+  {name:"Insulin",icon:"💊",price:200,color:"bg-red-500"},
+  {name:"Antibiotik",icon:"🧬",price:220,color:"bg-green-400"},
+  {name:"Kultur Jaringan",icon:"🌱",price:260,color:"bg-green-500"},
+  {name:"Domba Dolly",icon:"🐑",price:320,color:"bg-purple-400"},
+  {name:"Hidroponik",icon:"🥬",price:400,color:"bg-black text-white"},
+];
+
+const quizData = {
+  "Tempe":{
+    q:"Jamur pada tempe adalah?",
+    o:["Rhizopus","Penicillium","E.coli","Lactobacillus"],
+    a:"Rhizopus"
+  },
+
+  "Tapai":{
+    q:"Tapai dibuat dengan proses?",
+    o:["Fermentasi","Respirasi","Fotosintesis","Filtrasi"],
+    a:"Fermentasi"
+  },
+
+  "Kecap":{
+    q:"Bahan utama kecap adalah?",
+    o:["Kedelai","Kelapa","Susu","Jagung"],
+    a:"Kedelai"
+  },
+
+  "Yogurt":{
+    q:"Bakteri yogurt adalah?",
+    o:["Lactobacillus","Rhizopus","E.coli","Nitrosomonas"],
+    a:"Lactobacillus"
+  },
+
+  "Kultur Jaringan":{
+    q:"Kultur jaringan digunakan untuk?",
+    o:[
+      "Memperbanyak tanaman",
+      "Membuat logam",
+      "Menghasilkan listrik",
+      "Mengolah limbah"
+    ],
+    a:"Memperbanyak tanaman"
+  },
+
+  "Domba Dolly":{
+    q:"Domba Dolly dihasilkan melalui?",
+    o:["Kloning","Fermentasi","Mutasi","Persilangan"],
+    a:"Kloning"
+  },
+
+  "Hidroponik":{
+    q:"Hidroponik adalah menanam tanpa?",
+    o:["Tanah","Air","Pupuk","Cahaya"],
+    a:"Tanah"
+  }
+};
+
+const players = [
+  {
+    name:"P1",
+    money:1500,
+    position:0,
+    token:"🧪",
+    color:"bg-red-500",
+    anim:"token-bounce"
+  },
+
+  {
+    name:"P2",
+    money:1500,
+    position:0,
+    token:"🧬",
+    color:"bg-blue-500",
+    anim:"token-pulse"
+  },
+
+  {
+    name:"P3",
+    money:1500,
+    position:0,
+    token:"⚗️",
+    color:"bg-green-500",
+    anim:"token-spin"
+  },
+
+  {
+    name:"P4",
+    money:1500,
+    position:0,
+    token:"🔬",
+    color:"bg-yellow-400",
+    anim:"token-bounce"
+  }
+];
+
+let turn = 0;
+let owned = {};
+let currentQuiz = null;
+
+function renderPlayers(){
+
+  const el = document.getElementById("players");
+
+  el.innerHTML = "";
+
+  players.forEach((p,i)=>{
+
+    el.innerHTML += `
+      <div class="bg-white rounded-3xl p-4 border-4 shadow-xl ${turn===i ? 'border-yellow-400 scale-105':'border-black'}">
+
+        <div class="flex items-center gap-3">
+
+          <div class="w-12 h-12 rounded-full flex items-center justify-center text-2xl border-4 border-black ${p.color} ${p.anim}">
+            ${p.token}
+          </div>
+
+          <div>
+            <h2 class="font-black text-xl">${p.name}</h2>
+            <p class="font-bold text-green-600">
+              💰 ${p.money}
+            </p>
+          </div>
+
+        </div>
+
+      </div>
+    `;
+  });
+}
+
+function renderBoard(){
+
+  const board = document.getElementById("board");
+
+  board.innerHTML = "";
+
+  spaces.forEach((space,index)=>{
+
+    const angle = (360/spaces.length)*index;
+    const radius = 42;
+
+    const x = 50 + radius*Math.cos((angle-90)*Math.PI/180);
+    const y = 50 + radius*Math.sin((angle-90)*Math.PI/180);
+
+    let tokens = "";
+
+    players.forEach(p=>{
+
+      if(p.position===index){
+
+        tokens += `
+          <div class="w-8 h-8 rounded-full flex items-center justify-center text-sm border-2 border-white shadow-xl ${p.color} ${p.anim}">
+            ${p.token}
+          </div>
+        `;
+      }
+    });
+
+    board.innerHTML += `
+      <div
+        style="
+          position:absolute;
+          left:${x}%;
+          top:${y}%;
+          transform:translate(-50%,-50%);
+          width:100px;
+          height:100px;
+        "
+        class="rounded-2xl border-4 border-black ${space.color} flex flex-col items-center justify-between p-2 shadow-xl text-center overflow-hidden"
+      >
+
+        <div class="text-3xl">
+          ${space.icon}
+        </div>
+
+        <div class="text-[10px] font-black leading-tight">
+          ${space.name}
+        </div>
+
+        <div class="text-[10px] font-bold">
+          ${space.price>0 ? '💰 '+space.price : 'START'}
+        </div>
+
+        <div class="absolute inset-0 flex items-center justify-center gap-1 flex-wrap">
+          ${tokens}
+        </div>
+
+        ${
+          owned[index]
+          ?
+          `<div class="absolute top-1 right-1 bg-white px-2 rounded-full text-[9px] font-black border">
+            ${owned[index]}
+          </div>`
+          :
+          ''
+        }
+
+      </div>
+    `;
+  });
+}
+
+function updateInfo(){
+
+  document.getElementById("turnInfo").innerHTML =
+    "🎯 Giliran: " + players[turn].name;
+}
+
+function addLog(text){
+
+  document.getElementById("log").innerHTML = text;
+}
+
+function nextTurn(){
+
+  turn = (turn+1)%players.length;
+
+  renderPlayers();
+  updateInfo();
+}
+
+function rollDice(){
+
+  if(currentQuiz) return;
+
+  const value =
+    Math.floor(Math.random()*6)+1;
+
+  document.getElementById("dice").innerHTML =
+    "🎲 " + value;
+
+  const player = players[turn];
+
+  player.position =
+    (player.position + value)%spaces.length;
+
+  if(player.position===0){
+
+    player.money += 200;
+
+    addLog(
+      player.name +
+      " mendapat bonus START 💰200"
+    );
+  }
+
+  const space = spaces[player.position];
+
+  if(space.price>0 && !owned[player.position]){
+
+    const quiz = quizData[space.name];
+
+    if(quiz){
+
+      currentQuiz = {
+        ...quiz,
+        property:space.name,
+        price:space.price,
+        position:player.position
+      };
+
+      showQuiz();
+    }
+
+  }else if(
+    owned[player.position]
+    &&
+    owned[player.position]!==player.name
+  ){
+
+    player.money -= 50;
+
+    addLog(
+      player.name +
+      " membayar sewa kepada " +
+      owned[player.position]
+    );
+
+    nextTurn();
+  }else{
+
+    nextTurn();
+  }
+
+  renderPlayers();
+  renderBoard();
+}
+
+function showQuiz(){
+
+  document.getElementById("quizPopup")
+    .classList.remove("hidden");
+
+  document.getElementById("quizProperty")
+    .innerHTML = currentQuiz.property;
+
+  document.getElementById("quizQuestion")
+    .innerHTML = currentQuiz.q;
+
+  const options =
+    document.getElementById("quizOptions");
+
+  options.innerHTML = "";
+
+  currentQuiz.o.forEach(opt=>{
+
+    options.innerHTML += `
+      <button
+        onclick="answerQuiz('${opt}')"
+        class="bg-white hover:bg-yellow-300 border-4 border-black rounded-2xl py-3 font-black text-lg transition hover:scale-105"
+      >
+        ${opt}
+      </button>
+    `;
+  });
+}
+
+function answerQuiz(answer){
+
+  const player = players[turn];
+
+  if(answer===currentQuiz.a){
+
+    player.money -= currentQuiz.price;
+
+    owned[currentQuiz.position] =
+      player.name;
+
+    addLog(
+      player.name +
+      " berhasil membeli " +
+      currentQuiz.property
+    );
+
+  }else{
+
+    addLog(
+      player.name +
+      " gagal membeli " +
+      currentQuiz.property
+    );
+  }
+
+  document.getElementById("quizPopup")
+    .classList.add("hidden");
+
+  currentQuiz = null;
+
+  renderPlayers();
+  renderBoard();
+
+  nextTurn();
+}
+
+renderPlayers();
+renderBoard();
+updateInfo();
+
+</script>
+
+</body>
+</html>
